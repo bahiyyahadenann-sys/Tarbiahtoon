@@ -1330,8 +1330,10 @@
       const sinopsis = document.getElementById('input-sinopsis').value;
       const failGambar = document.getElementById('input-gambar').files[0];
 
-      const namaFailBersih = failGambar.name.replace(/[^a-zA-Z0-9.]/g, '_');
-      const namaFail = Date.now() + '_' + namaFailBersih;
+      const penulisBersih = penulis.trim().replace(/[^a-zA-Z0-9]+/g, '_') || 'penulis';
+const tajukBersih = tajuk.trim().replace(/[^a-zA-Z0-9]+/g, '_') || 'karya';
+const namaFailBersih = failGambar.name.replace(/[^a-zA-Z0-9.]/g, '_');
+const namaFail = penulisBersih + '/' + tajukBersih + '_' + Date.now() + '_' + namaFailBersih;
 
       const { error: uploadError } = await supabaseClient.storage
         .from('komik')
