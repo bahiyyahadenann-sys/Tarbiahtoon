@@ -46,6 +46,7 @@
       top: 0;
       height: 100%;
       transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
       transform-origin: left center;
       transition: transform 0.75s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.45s ease;
       cursor: pointer;
@@ -56,9 +57,15 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       overflow: hidden;
+      isolation: isolate;
+    }
+    .flip-front {
+      transform: rotateY(0deg) translateZ(1px);
+      -webkit-transform: rotateY(0deg) translateZ(1px);
     }
     .flip-back {
-      transform: rotateY(180deg);
+      transform: rotateY(180deg) translateZ(1px);
+      -webkit-transform: rotateY(180deg) translateZ(1px);
     }
     .spine-shadow-right {
       box-shadow: inset 18px 0 28px -14px rgba(0, 0, 0, 0.55), 8px 12px 25px rgba(0, 0, 0, 0.45);
@@ -1047,7 +1054,7 @@
             <p class="text-xs text-white/80">Karya ${comic.author}</p>
           </div>
           <div class="relative z-10 text-center">
-            <span class="inline-block px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold animate-pulse">
+           <span class="inline-block px-4 py-1.5 rounded-full bg-white/25 text-xs font-bold">
               Klik untuk buka komik →
             </span>
           </div>
@@ -1104,7 +1111,7 @@
               ${sheet.front}
               <span class="absolute bottom-2 right-3 text-[10px] font-bold text-white/40">${idx * 2 + 1}</span>
             </div>
-            <div class="flip-face flip-back spine-shadow-left rounded-l-xl border border-slate-700/80 bg-[#15171e]">
+            <div class="flip-face flip-front spine-shadow-right rounded-r-xl border border-slate-700/80 bg-[#15171e]">
               ${sheet.back}
               <span class="absolute bottom-2 left-3 text-[10px] font-bold text-white/40">${idx * 2 + 2}</span>
             </div>
@@ -1123,7 +1130,7 @@
           el.className = 'flip-sheet left-0 w-full rounded-xl';
           el.dataset.sheetIdx = idx;
           el.innerHTML = `
-            <div class="flip-face spine-shadow-right rounded-xl border border-slate-700 bg-[#15171e]">
+            <div class="flip-face flip-front spine-shadow-right rounded-xl border border-slate-700 bg-[#15171e]">
               ${pageHTML}
               <span class="absolute bottom-2 right-3 text-[10px] font-bold text-white/40">${idx + 1}/${pages.length}</span>
             </div>
