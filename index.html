@@ -123,7 +123,7 @@
           </svg>
         </button>
 
-        <button onclick="alert('Fungsi Log Masuk & Hantar Karya boleh disambungkan ke pangkalan data seperti Supabase atau Firebase!')" 
+        <button onclick="bukaModalHantarKarya()" 
           class="px-4 py-2 rounded-full bg-brand-cyan hover:bg-brand-cyanDark text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap">
           Hantar Karya
         </button>
@@ -1268,5 +1268,104 @@
     // Mulakan aplikasi
     init();
   </script>
+  <!-- Borang Pop-up Hantar Karya -->
+<div id="modal-hantar-karya" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-6 rounded-2xl w-full max-w-md shadow-xl">
+    <h3 class="text-lg font-bold mb-4">Hantar Karya Baru</h3>
+
+    <form id="form-hantar-karya" class="flex flex-col gap-3">
+      <input type="text" id="input-tajuk" placeholder="Tajuk Komik" required
+        class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
+      
+      <input type="text" id="input-penulis" placeholder="Nama Penulis / Pelukis" required
+        class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
+      
+      <input type="text" id="input-genre" placeholder="Genre (cth: Tarbiah, Komedi, Aksi)"
+        class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
+      
+      <textarea id="input-sinopsis" placeholder="Sinopsis ringkas..." rows="3"
+        class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan"></textarea>
+
+      <div class="text-sm">
+        <label class="block mb-1 font-medium">Cover / Gambar Komik:</label>
+        <input type="file" id="input-gambar" accept="image/*" required class="w-full text-xs">
+      </div>
+
+      <div class="flex justify-end gap-2 mt-3">
+        <button type="button" onclick="tutupModalHantarKarya()"
+          class="px-4 py-2 text-sm rounded-lg bg-slate-200 dark:bg-slate-700 hover:opacity-80">Batal</button>
+        <button type="submit" id="btn-submit-karya"
+          class="px-4 py-2 text-sm font-bold rounded-lg bg-brand-cyan hover:bg-brand-cyanDark text-white">Hantar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Skrip Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://zhbvzokrbhwdhubafoci.supabase.co';
+  const SUPABASE_KEY = 'MASUKKAN_API_KEY_ANDA_DI_SINI';
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  function bukaModalHantarKarya() {
+    document.getElementById('modal-hantar-karya').classList.remove('hidden');
+  }
+
+  function tutupModalHantarKarya() {
+    document.getElementById('modal-hantar-karya').classList.add('hidden');
+  }
+
+  document.getElementById('form-hantar-karya').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById('btn-submit-karya');
+    btn.disabled = true;
+    btn.innerText = 'Sedang menghantar...';
+
+    try {
+      const tajuk = document.getElementById('input-tajuk').value;
+      const penulis = document.getElementById('input-penulis').value;
+      const genre = document.getElementById('input-genre').value;
+      const sinopsis = document.getElementById('input-sinopsis').value;
+      const failGambar = document.getElementById('input-gambar').files[0];
+
+      const namaFailBersih = failGambar.name.replace(/[^a-zA-Z0-9.]/g, '_');
+      const namaFail = Date.now() + '_' + namaFailBersih;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from('komik')
+        .upload(namaFail, failGambar);
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabaseClient.storage
+        .from('komik')
+        .getPublicUrl(namaFail);
+
+      const { error: dbError } = await supabaseClient
+        .from('karya')
+        .insert([{
+          tajuk: tajuk,
+          penulis: penulis,
+          genre: genre,
+          sinopsis: sinopsis,
+          gambar_url: urlData.publicUrl
+        }]);
+
+      if (dbError) throw dbError;
+
+      alert('Alhamdulillah, karya berjaya dihantar!');
+      document.getElementById('form-hantar-karya').reset();
+      tutupModalHantarKarya();
+
+    } catch (err) {
+      alert('Ralat berlaku: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Hantar';
+    }
+  });
+</script>
 </body>
 </html>
