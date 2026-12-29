@@ -1567,8 +1567,9 @@
     init();
   </script>
   <!-- Borang Pop-up Hantar Karya -->
-<div id="modal-hantar-karya" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-  <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-6 rounded-2xl w-full max-w-md shadow-xl">
+<!-- Borang Pop-up Hantar Karya -->
+<div id="modal-hantar-karya" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-6 rounded-2xl w-full max-w-md shadow-xl max-h-[90vh] overflow-y-auto">
     <h3 class="text-lg font-bold mb-4">Hantar Karya Baru</h3>
 
     <form id="form-hantar-karya" class="flex flex-col gap-3">
@@ -1577,16 +1578,31 @@
       
       <input type="text" id="input-penulis" placeholder="Nama Penulis / Pelukis" required
         class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
+
+      <input type="tel" id="input-telefon" placeholder="No. Telefon / WhatsApp (cth: 0123456789)" required
+        pattern="[0-9+\-\s]{8,15}"
+        class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
       
-      <input type="text" id="input-genre" placeholder="Genre (cth: Tarbiah, Komedi, Aksi)"
+      <input type="text" id="input-genre" placeholder="Genre (cth: Dakwah Santai, Sejarah Islam)"
         class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
       
       <textarea id="input-sinopsis" placeholder="Sinopsis ringkas..." rows="3"
         class="p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan"></textarea>
 
-      <div class="text-sm">
-        <label class="block mb-1 font-medium">Cover / Gambar Komik:</label>
-        <input type="file" id="input-gambar" accept="image/*" required class="w-full text-xs">
+      <div class="text-sm pt-1">
+        <label class="block mb-1 font-medium">Cover / Gambar Komik (1 gambar):</label>
+        <input type="file" id="input-gambar" accept="image/jpeg,image/png,image/webp" required class="w-full text-xs">
+      </div>
+
+      <div class="border-t border-slate-200 dark:border-slate-700 pt-3 mt-1 space-y-2">
+        <label class="block text-sm font-semibold text-brand-cyan">Muat Naik Episod:</label>
+        <input type="text" id="input-tajuk-episod" placeholder="Tajuk Episod (cth: Ep 1: Permulaan)" required
+          class="w-full p-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg bg-transparent focus:outline-none focus:ring-2 focus:ring-brand-cyan">
+        <div class="text-sm">
+          <label class="block mb-1 font-medium">Halaman Episod (boleh pilih banyak gambar):</label>
+          <input type="file" id="input-episod" accept="image/jpeg,image/png,image/webp" multiple required class="w-full text-xs">
+          <p class="text-[11px] text-slate-400 mt-1">Boleh pilih beberapa gambar sekali gus (maks 3MB setiap gambar).</p>
+        </div>
       </div>
 
       <div class="flex justify-end gap-2 mt-3">
@@ -1614,46 +1630,98 @@
     document.getElementById('modal-hantar-karya').classList.add('hidden');
   }
 
+  function sahkanFailGambar(fail) {
+    const jenisDibenarkan = ['image/jpeg', 'image/png', 'image/webp'];
+    const hadSaiz = 3 * 1024 * 1024; // 3MB
+    if (!jenisDibenarkan.includes(fail.type)) {
+      throw new Error(`Fail "${fail.name}" tidak sah. Hanya JPG, PNG, atau WEBP dibenarkan.`);
+    }
+    if (fail.size > hadSaiz) {
+      throw new Error(`Fail "${fail.name}" melebihi had 3MB.`);
+    }
+  }
+
   document.getElementById('form-hantar-karya').addEventListener('submit', async function(e) {
     e.preventDefault();
 
     const btn = document.getElementById('btn-submit-karya');
     btn.disabled = true;
-    btn.innerText = 'Sedang menghantar...';
+    btn.innerText = 'Sedang menyemak...';
 
     try {
-      const tajuk = document.getElementById('input-tajuk').value;
-      const penulis = document.getElementById('input-penulis').value;
-      const genre = document.getElementById('input-genre').value;
-      const sinopsis = document.getElementById('input-sinopsis').value;
-      const failGambar = document.getElementById('input-gambar').files[0];
+      const tajuk = document.getElementById('input-tajuk').value.trim();
+      const penulis = document.getElementById('input-penulis').value.trim();
+      const telefon = document.getElementById('input-telefon').value.trim();
+      const genre = document.getElementById('input-genre').value.trim();
+      const sinopsis = document.getElementById('input-sinopsis').value.trim();
+      const tajukEpisod = document.getElementById('input-tajuk-episod').value.trim();
 
-      const namaFailBersih = failGambar.name.replace(/[^a-zA-Z0-9.]/g, '_');
-      const namaFail = Date.now() + '_' + namaFailBersih;
+      const failCover = document.getElementById('input-gambar').files[0];
+      const senaraiFailEpisod = Array.from(document.getElementById('input-episod').files);
 
-      const { error: uploadError } = await supabaseClient.storage
+      if (!failCover) throw new Error('Sila pilih gambar cover.');
+      if (senaraiFailEpisod.length === 0) throw new Error('Sila pilih sekurang-kurangnya 1 gambar episod.');
+      if (senaraiFailEpisod.length > 20) throw new Error('Maksimum 20 gambar episod untuk satu penghantaran.');
+
+      sahkanFailGambar(failCover);
+      senaraiFailEpisod.forEach(sahkanFailGambar);
+
+      const penulisBersih = penulis.replace(/[^a-zA-Z0-9]+/g, '_') || 'penulis';
+      const tajukBersih = tajuk.replace(/[^a-zA-Z0-9]+/g, '_') || 'karya';
+      const masaSekarang = Date.now();
+
+      // 1. Muat naik Cover
+      btn.innerText = 'Memuat naik cover...';
+      const namaCoverBersih = failCover.name.replace(/[^a-zA-Z0-9.]/g, '_');
+      const laluanCover = `${penulisBersih}/${tajukBersih}/cover_${masaSekarang}_${namaCoverBersih}`;
+
+      const { error: uploadCoverError } = await supabaseClient.storage
         .from('komik')
-        .upload(namaFail, failGambar);
+        .upload(laluanCover, failCover);
+      if (uploadCoverError) throw uploadCoverError;
 
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabaseClient.storage
+      const { data: urlCoverData } = supabaseClient.storage
         .from('komik')
-        .getPublicUrl(namaFail);
+        .getPublicUrl(laluanCover);
 
+      // 2. Muat naik semua gambar Episod
+      const episodUrls = [];
+      for (let i = 0; i < senaraiFailEpisod.length; i++) {
+        btn.innerText = `Muat naik episod (${i + 1}/${senaraiFailEpisod.length})...`;
+        const failEp = senaraiFailEpisod[i];
+        const namaEpBersih = failEp.name.replace(/[^a-zA-Z0-9.]/g, '_');
+        const laluanEp = `${penulisBersih}/${tajukBersih}/ep_${masaSekarang}_${i + 1}_${namaEpBersih}`;
+
+        const { error: uploadEpError } = await supabaseClient.storage
+          .from('komik')
+          .upload(laluanEp, failEp);
+        if (uploadEpError) throw uploadEpError;
+
+        const { data: urlEpData } = supabaseClient.storage
+          .from('komik')
+          .getPublicUrl(laluanEp);
+
+        episodUrls.push(urlEpData.publicUrl);
+      }
+
+      // 3. Simpan ke jadual 'karya' Supabase
+      btn.innerText = 'Menyimpan data...';
       const { error: dbError } = await supabaseClient
         .from('karya')
         .insert([{
           tajuk: tajuk,
           penulis: penulis,
+          no_telefon: telefon,
           genre: genre,
           sinopsis: sinopsis,
-          gambar_url: urlData.publicUrl
+          gambar_url: urlCoverData.publicUrl,
+          tajuk_episod: tajukEpisod,
+          episod_urls: episodUrls
         }]);
 
       if (dbError) throw dbError;
 
-      alert('Alhamdulillah, karya berjaya dihantar!');
+      alert('Alhamdulillah, karya & episod berjaya dihantar!');
       document.getElementById('form-hantar-karya').reset();
       tutupModalHantarKarya();
 
