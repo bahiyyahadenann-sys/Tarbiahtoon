@@ -50,16 +50,23 @@
       transition: transform 0.75s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.45s ease;
       cursor: pointer;
     }
-    .flip-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      overflow: hidden;
-    }
-    .flip-back {
-      transform: rotateY(180deg);
-    }
+   .flip-face {
+   position: absolute;
+   inset: 0;
+   backface-visibility: hidden;
+   -webkit-backface-visibility: hidden;
+   transform-style: flat;
+   -webkit-transform-style: flat;
+   overflow: hidden;
+ }
+ .flip-face:not(.flip-back) {
+   transform: rotateY(0deg) translateZ(1px);
+   -webkit-transform: rotateY(0deg) translateZ(1px);
+ }
+ .flip-back {
+   transform: rotateY(180deg) translateZ(1px);
+   -webkit-transform: rotateY(180deg) translateZ(1px);
+ }
     .spine-shadow-right {
       box-shadow: inset 18px 0 28px -14px rgba(0, 0, 0, 0.55), 8px 12px 25px rgba(0, 0, 0, 0.45);
     }
